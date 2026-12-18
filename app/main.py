@@ -1,6 +1,8 @@
 import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from app.database import engine, Base
 from app.routers import auth, chat
 
@@ -20,6 +22,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
 app.include_router(auth.router)
 app.include_router(chat.router)
 
@@ -33,4 +37,4 @@ def startup():
 @app.get("/")
 def root():
     logger.info("Запрос к корню")
-    return {"message": "Чат-бот поддержки работает"}
+    return FileResponse("static/index.html")

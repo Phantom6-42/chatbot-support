@@ -1,6 +1,6 @@
 ﻿import random
 
-COMPANY_NAME = "Фантом 6"
+COMPANY_NAME = "Яндекс"
 
 KNOWLEDGE_BASE = {
     "greeting": {

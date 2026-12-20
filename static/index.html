@@ -1,218 +1,37 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<title>Чат-бот поддержки</title>
-<style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; overflow: hidden; }
-body {
-  font-family: Segoe UI, Arial, sans-serif;
-  background: #0f172a;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.chat {
-  width: 420px;
-  height: min(700px, 95vh);
-  background: #1e293b;
-  border-radius: 16px;
-  border: 1px solid #334155;
-  box-shadow: 0 10px 40px rgba(0,0,0,.6);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.header {
-  background: #0f172a;
-  color: #f8fafc;
-  padding: 16px 20px;
-  font-weight: 600;
-  border-bottom: 1px solid #334155;
-  flex-shrink: 0;
-}
-.messages {
-  flex: 1;
-  min-height: 0;
-  padding: 16px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.messages::-webkit-scrollbar { width: 6px; }
-.messages::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
-.row { display: flex; flex-direction: column; gap: 4px; }
-.row.user { align-items: flex-end; }
-.label { font-size: 11px; color: #94a3b8; }
-.msg {
-  max-width: 75%;
-  padding: 10px 14px;
-  border-radius: 16px;
-  font-size: 14px;
-  line-height: 1.4;
-  word-wrap: break-word;
-}
-.bot .msg { background: #334155; color: #f1f5f9; }
-.user .msg { background: #2563eb; color: #fff; }
-.input-area {
-  display: flex;
-  gap: 10px;
-  padding: 12px;
-  background: #0f172a;
-  border-top: 1px solid #334155;
-  flex-shrink: 0;
-}
-.input-area input {
-  flex: 1;
-  min-width: 0;
-  padding: 12px 16px;
-  border: 1px solid #334155;
-  border-radius: 24px;
-  outline: none;
-  background: #1e293b;
-  color: #f8fafc;
-}
-.input-area button {
-  padding: 10px 18px;
-  border: none;
-  background: #2563eb;
-  color: #fff;
-  border-radius: 24px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.auth {
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.auth input {
-  padding: 12px;
-  border: 1px solid #334155;
-  border-radius: 10px;
-  background: #0f172a;
-  color: #f8fafc;
-  outline: none;
-}
-.auth button {
-  padding: 12px;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  font-weight: 600;
-  color: #fff;
-}
-.reg { background: #22c55e; }
-.log { background: #2563eb; }
-.hidden { display: none !important; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Чат-бот поддержки</title>
+  <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<div class="chat">
-  <div class="header">Чат-бот поддержки Яндекс</div>
+  <div class="chat-container">
+    <header class="chat-header">
+      <h1>Чат-бот поддержки</h1>
+      <button id="clear-btn" class="clear-btn">Очистить</button>
+    </header>
 
-  <div class="auth" id="auth">
-    <input id="username" placeholder="Логин">
-    <input id="password" type="password" placeholder="Пароль">
-    <button class="reg" onclick="register()">Регистрация</button>
-    <button class="log" onclick="login()">Войти</button>
-  </div>
-
-  <div id="chat-block" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0;">
-    <div class="messages" id="messages"></div>
-    <div class="input-area">
-      <input id="text" placeholder="Введите сообщение..." onkeypress="if(event.key==='Enter')send()">
-      <button onclick="send()">Отправить</button>
+    <div id="auth-block" class="auth-block">
+      <input id="username" placeholder="Логин">
+      <input id="password" type="password" placeholder="Пароль">
+      <button id="register-btn">Регистрация</button>
+      <button id="login-btn">Войти</button>
+      <div id="auth-error" class="error-message"></div>
     </div>
+
+    <main class="chat-window" id="chat-window" style="display:none;"></main>
+
+    <footer class="chat-input-area" id="input-area" style="display:none;">
+      <form id="message-form">
+        <input type="text" id="message-input" class="message-input" placeholder="Введите сообщение...">
+        <button type="submit" id="send-btn" class="send-btn">Отправить</button>
+      </form>
+      <div id="error-message" class="error-message"></div>
+    </footer>
   </div>
-</div>
 
-<script>
-let token = "", sessionId = null;
-
-async function register() {
-  const r = await fetch("/auth/register", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-      username: username.value,
-      password: password.value
-    })
-  });
-  if (r.ok) {
-    token = (await r.json()).access_token;
-    await newSession();
-    showChat();
-  }
-}
-
-async function login() {
-  const r = await fetch("/auth/login", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-      username: username.value,
-      password: password.value
-    })
-  });
-  if (r.ok) {
-    token = (await r.json()).access_token;
-    await newSession();
-    showChat();
-  }
-}
-
-async function newSession() {
-  const r = await fetch("/chat/session", {
-    method: "POST",
-    headers: {"Authorization": "Bearer " + token}
-  });
-  sessionId = (await r.json()).id;
-}
-
-function showChat() {
-  auth.classList.add("hidden");
-  chatBlock = document.getElementById("chat-block");
-  chatBlock.classList.remove("hidden");
-  add("Бот поддержки", "Здравствуйте! Чем могу помочь?", "bot");
-}
-
-async function send() {
-  const t = text.value.trim();
-  if (!t) return;
-  add("Вы", t, "user");
-  text.value = "";
-  const r = await fetch("/chat/message", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer " + token
-    },
-    body: JSON.stringify({session_id: sessionId, text: t})
-  });
-  const d = await r.json();
-  add("Бот поддержки", d.text, "bot");
-}
-
-function add(who, t, type) {
-  const row = document.createElement("div");
-  row.className = "row " + type;
-
-  const label = document.createElement("div");
-  label.className = "label";
-  label.textContent = who;
-
-  const msg = document.createElement("div");
-  msg.className = "msg";
-  msg.textContent = t;
-
-  row.append(label, msg);
-  messages.append(row);
-  messages.scrollTop = messages.scrollHeight;
-}
-</script>
+  <script type="module" src="/static/main.js"></script>
 </body>
 </html>

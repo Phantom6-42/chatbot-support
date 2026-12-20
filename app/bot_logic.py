@@ -75,6 +75,13 @@ def get_bot_response(text: str) -> str:
     if "мне нужна помощь" in text_lower:
         return "__VIDEO__"
 
+    if text_lower in ("помощь", "help", "/help", "команды", "что умеешь"):
+        return (
+            "Доступные темы:\n"
+            "• привет\n• заказ\n• статус\n• доставка\n• оплата\n"
+            "• возврат\n• гарантия\n• скидка\n• контакты\n• спасибо\n• пока"
+        )
+
     topic = _find_topic(text_lower)
     if topic:
         return random.choice(KNOWLEDGE_BASE[topic]["answers"])
